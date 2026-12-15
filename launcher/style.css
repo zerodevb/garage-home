@@ -1,13 +1,21 @@
 /* Garage Home. Fixed 1920x1080 TV viewport.
    Tizen 6 runs Chromium 76: no flex `gap`, no `inset`, prefix mask-image. */
 :root {
-  --night: #0f2326;      /* petrol background */
-  --deep: #163a3d;       /* surfaces */
-  --deep-2: #1d4a4d;
+  /* Material 3 dark scheme from the Garage teal. Surfaces step up in tone; text is near-white for TV contrast. */
+  --night: #0b1112;      /* surface / background */
+  --deep: #182021;       /* surface container */
+  --deep-2: #222b2c;     /* surface container high */
+  --deep-3: #2d3637;     /* surface container highest */
   --teal: #0e968a;       /* Garage teal, from the mascot */
-  --mint: #9fe6dc;       /* focus and highlights */
-  --chalk: #eef5f4;      /* primary text */
-  --muted: #8fa6a8;      /* secondary text */
+  --mint: #9fe6dc;       /* primary: accents, active state */
+  --tonal: rgba(159, 230, 220, .16);   /* secondary container: the active tab, quiet fills */
+  --chalk: #f2f6f5;      /* on surface */
+  --muted: #b9c7c5;      /* on surface variant */
+  --focus: #ffffff;      /* focus: white fill or ring, as on Google TV */
+  --on-focus: #0b1112;
+  --lift: 0 18px 44px rgba(0, 0, 0, .6);   /* elevation of a focused item */
+  --edge: inset 0 0 0 1px rgba(255, 255, 255, .09);   /* hairline that keeps dark tiles apart from the background */
+  --rest: 0 6px 16px rgba(0, 0, 0, .28);    /* elevation of a tile at rest */
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
 
@@ -24,8 +32,8 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
 #ambient {
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 0; pointer-events: none;
   background:
-    radial-gradient(1200px 700px at 82% 8%, rgba(14, 150, 138, .16), transparent 70%),
-    radial-gradient(1000px 700px at 0% 110%, rgba(14, 150, 138, .12), transparent 70%);
+    radial-gradient(1200px 700px at 82% 8%, rgba(14, 150, 138, .10), transparent 70%),
+    radial-gradient(1000px 700px at 0% 110%, rgba(14, 150, 138, .07), transparent 70%);
 }
 
 /* Wordmark: weight contrast carries the name, no tagline. */
@@ -48,22 +56,17 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
   font-size: 25px; font-weight: 500; color: var(--muted);
   transition: background 180ms, color 180ms, transform 180ms var(--ease);
 }
-.tab.active { color: var(--chalk); }
-.tab.active::after {
-  content: ""; position: absolute; left: 50%; bottom: 4px; width: 22px; height: 4px; margin-left: -11px;
-  border-radius: 2px; background: var(--teal);
-}
-.tab.focused { background: var(--mint); color: var(--night); transform: scale(1.06); }
-.tab.focused::after { background: var(--night); }
+.tab.active { color: var(--chalk); background: var(--tonal); }
+.tab.focused { background: var(--focus); color: var(--on-focus); transform: scale(1.06); box-shadow: var(--lift); }
 .spacer { flex: 1; }
 .chip {
   width: 58px; height: 58px; margin-left: 16px; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  color: var(--chalk); background: rgba(159, 230, 220, .08);
+  color: var(--chalk); background: var(--deep-2);
   transition: background 180ms, color 180ms, transform 180ms var(--ease);
 }
 .chip svg { width: 30px; height: 30px; }
-.chip.focused { background: var(--mint); color: var(--night); transform: scale(1.12); }
+.chip.focused { background: var(--focus); color: var(--on-focus); transform: scale(1.12); box-shadow: var(--lift); }
 .clock { margin-left: 40px; text-align: right; line-height: 1.1; }
 #time { display: block; font-size: 40px; font-weight: 600; letter-spacing: -.5px; }
 #date { display: block; margin-top: 2px; font-size: 19px; color: var(--muted); }
@@ -79,36 +82,50 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
 /* Hero */
 #hero { padding: 0 96px; }
 .hero-card {
-  position: relative; overflow: hidden; height: 392px; border-radius: 36px;
+  position: relative; overflow: hidden; height: 392px; border-radius: 32px;
   background: var(--deep);
-  transform: translateZ(0);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(255, 255, 255, .06);
+  transform: translateZ(0); transition: box-shadow 160ms;
 }
 .hero-card::after {
-  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 36px;
-  border: 5px solid var(--mint); opacity: 0; transition: opacity 120ms; pointer-events: none;
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 32px;
+  border: 4px solid var(--focus); opacity: 0; transition: opacity 120ms; pointer-events: none;
 }
+.hero-card.focused { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), var(--lift); }
 .hero-card.focused::after { opacity: 1; }
 .hero-bg {
   position: absolute; top: 0; right: 0; bottom: 0; left: 0;
   opacity: 0; transition: opacity 600ms var(--ease); will-change: opacity;
 }
 .hero-bg.on { opacity: 1; }
+.hero-bg::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0;
+  background:
+    linear-gradient(172deg, rgba(255, 255, 255, .13) 0%, rgba(255, 255, 255, .04) 34%, rgba(255, 255, 255, 0) 52%),
+    radial-gradient(900px 260px at 30% -60px, rgba(255, 255, 255, .10), rgba(255, 255, 255, 0) 70%);
+}
 .hero-poster {
   position: absolute; right: 90px; top: 50%; width: 400px; height: 330px; margin-top: -165px;
   border-radius: 28px; overflow: hidden; background: rgba(0, 0, 0, .25);
-  box-shadow: 0 30px 70px rgba(0, 0, 0, .45);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, .5);
   transition: opacity 250ms;
+}
+.hero-poster::after {
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 28px; pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, .26) 0%, rgba(255, 255, 255, .08) 28%, rgba(255, 255, 255, 0) 46%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 0 0 1px rgba(255, 255, 255, .10);
 }
 .hero-poster img { width: 100%; height: 100%; object-fit: cover; }
 .hero-poster img.small { object-fit: contain; padding: 60px; }
 .hero-text { position: absolute; left: 80px; top: 72px; width: 820px; transition: opacity 250ms; }
 .hero-text h1 { font-size: 92px; font-weight: 700; line-height: 1; letter-spacing: -2.5px; }
-.hero-text p { margin-top: 20px; font-size: 30px; line-height: 1.3; color: rgba(238, 245, 244, .78); }
+.hero-text p { margin-top: 20px; font-size: 30px; line-height: 1.3; color: rgba(242, 246, 245, .86); }
 .hero-cta {
   display: inline-block; margin-top: 40px; height: 62px; line-height: 62px; padding: 0 40px;
-  border-radius: 31px; background: var(--chalk); color: var(--night); font-size: 26px; font-weight: 700;
+  border-radius: 31px; background: var(--mint); color: var(--on-focus); font-size: 26px; font-weight: 700;
+  transition: background 120ms, transform 160ms var(--ease);
 }
-.hero-card.focused .hero-cta { background: var(--mint); }
+.hero-card.focused .hero-cta { background: var(--focus); transform: scale(1.05); }
 .swap .hero-text { opacity: 0; }
 .swap .hero-poster { opacity: 0; }
 
@@ -125,34 +142,36 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
 .tiles { display: flex; padding: 22px 96px 10px; transition: transform 260ms var(--ease); will-change: transform; }
 .tile {
   position: relative; flex: 0 0 auto; overflow: hidden;
-  width: 312px; height: 176px; margin-right: 28px; border-radius: 22px;
+  width: 312px; height: 176px; margin-right: 28px; border-radius: 18px;
   display: flex; align-items: center; justify-content: center;
   background: var(--deep);
-  transition: transform 150ms var(--ease);
+  box-shadow: var(--edge), var(--rest);
+  transition: transform 150ms var(--ease), box-shadow 150ms;
 }
 .tile img { max-width: 60%; max-height: 70%; object-fit: contain; }
 .tile img.cover { max-width: none; max-height: none; width: 100%; height: 100%; object-fit: cover; }
 .tile .fallback { font-size: 32px; font-weight: 700; letter-spacing: -.5px; text-align: center; padding: 0 22px; }
 .tile::after {
-  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 22px;
-  border: 5px solid var(--mint); opacity: 0; transition: opacity 120ms; pointer-events: none;
+  content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; border-radius: 18px;
+  border: 4px solid var(--focus); opacity: 0; transition: opacity 120ms; pointer-events: none;
 }
-.tile.focused { transform: scale(1.08); z-index: 3; }
+.tile.focused { transform: scale(1.1); z-index: 3; box-shadow: var(--edge), var(--lift); }
 .tile.focused::after { opacity: 1; }
 
 /* TV row: drawn icons on petrol */
 .tiles.small .tile {
   width: 236px; height: 136px; flex-direction: column;
-  color: var(--mint); background: linear-gradient(160deg, var(--deep-2), var(--deep));
+  color: var(--mint); background: var(--deep-2);
 }
 .tiles.small .tile svg { width: 46px; height: 46px; }
 .tiles.small .tile .name { margin-top: 12px; font-size: 21px; font-weight: 500; color: var(--chalk); }
-.tiles.small .tile.focused { background: var(--mint); color: var(--night); }
-.tiles.small .tile.focused .name { color: var(--night); }
+.tiles.small .tile.focused { background: var(--focus); color: var(--on-focus); }
+.tiles.small .tile.focused .name { color: var(--on-focus); }
 .tiles.small .tile.focused::after { opacity: 0; }
 
 .focus-label {
-  position: absolute; z-index: 4; font-size: 25px; font-weight: 600;
+  position: absolute; z-index: 4; font-size: 24px; font-weight: 600; color: var(--chalk);
+  padding: 3px 14px; border-radius: 14px; background: var(--deep-3);
   opacity: 0; transition: opacity 180ms; pointer-events: none; white-space: nowrap;
 }
 .focus-label.show { opacity: 1; }
@@ -167,15 +186,15 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
   position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 16px 12px;
   font-size: 20px; font-weight: 600; text-align: center;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  background: linear-gradient(transparent, rgba(15, 35, 38, .85));
+  background: linear-gradient(transparent, rgba(11, 17, 18, .9));
   opacity: 0; transition: opacity 160ms;
 }
 .grid .tile.focused .label { opacity: 1; }
 
 .toast {
   position: fixed; left: 50%; bottom: 70px; z-index: 10; transform: translate(-50%, 30px);
-  padding: 18px 34px; border-radius: 32px; background: var(--deep-2);
-  font-size: 24px; opacity: 0; transition: opacity 250ms, transform 250ms var(--ease);
+  padding: 18px 34px; border-radius: 16px; background: var(--chalk); color: var(--on-focus);
+  font-size: 24px; font-weight: 500; box-shadow: var(--lift); opacity: 0; transition: opacity 250ms, transform 250ms var(--ease);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
@@ -183,7 +202,7 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
 #splash {
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  background: radial-gradient(1000px 640px at 50% 42%, #14474a, var(--night) 72%);
+  background: radial-gradient(1000px 640px at 50% 42%, #133b3c, var(--night) 72%);
   transition: opacity 600ms var(--ease);
 }
 #splash img { height: 280px; animation: rise 900ms var(--ease) both; }
@@ -195,7 +214,7 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
 }
 
 /* Weather */
-.weather { display: flex; align-items: center; margin-right: 34px; padding-right: 34px; border-right: 1px solid rgba(159, 230, 220, .14); height: 58px; }
+.weather { display: flex; align-items: center; margin-right: 34px; padding-right: 34px; border-right: 1px solid rgba(255, 255, 255, .14); height: 58px; }
 .weather[hidden] { display: none; }
 .wx-ico { width: 46px; height: 46px; color: var(--mint); }
 .wx-ico svg { width: 100%; height: 100%; }
@@ -239,12 +258,12 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
 
 /* Weather: focusable, with a 5-day forecast panel */
 .weather { position: relative; padding: 0 20px 0 14px; border-radius: 29px; transition: background 150ms; }
-.weather.focused { background: var(--mint); color: var(--night); }
-.weather.focused .wx-ico { color: var(--night); }
-.weather.focused .wx-meta span { color: rgba(15, 35, 38, .7); }
+.weather.focused { background: var(--focus); color: var(--on-focus); box-shadow: var(--lift); }
+.weather.focused .wx-ico { color: var(--on-focus); }
+.weather.focused .wx-meta span { color: rgba(11, 17, 18, .7); }
 .wx-panel {
   position: absolute; z-index: 5; top: 80px; right: -20px; display: flex;
-  padding: 24px 22px; border-radius: 26px; background: var(--deep-2); color: var(--chalk);
+  padding: 24px 22px; border-radius: 28px; background: var(--deep-3); color: var(--chalk);
   box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
   opacity: 0; transform: translateY(-8px); transition: opacity 160ms, transform 160ms var(--ease); pointer-events: none;
 }
@@ -259,7 +278,7 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
 .tiles.cards .tile {
   width: 420px; height: 176px; padding: 22px 26px;
   flex-direction: column; align-items: flex-start; justify-content: flex-start;
-  background: linear-gradient(160deg, var(--deep-2), var(--deep));
+  background: var(--deep);
 }
 .card-head { display: flex; align-items: center; font-size: 18px; font-weight: 600; color: var(--mint); }
 .card-head svg { width: 24px; height: 24px; margin-right: 10px; }
@@ -280,7 +299,7 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
 .lock-badge {
   position: absolute; top: 12px; right: 12px; width: 42px; height: 42px; border-radius: 50%;
   display: none; align-items: center; justify-content: center;
-  background: rgba(15, 35, 38, .88); color: var(--mint);
+  background: rgba(11, 17, 18, .9); color: var(--mint);
 }
 .lock-badge svg { width: 22px; height: 22px; }
 .tile.locked .lock-badge { display: flex; }
@@ -288,13 +307,13 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
 /* Modal sheets */
 #modal {
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 15;
-  display: none; align-items: center; justify-content: center; background: rgba(8, 18, 20, .74);
+  display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, .7);
 }
 #modal.show { display: flex; }
-.sheet { min-width: 560px; padding: 44px 52px; border-radius: 32px; background: var(--deep); box-shadow: 0 40px 100px rgba(0, 0, 0, .5); }
+.sheet { min-width: 560px; padding: 44px 52px; border-radius: 28px; background: var(--deep-2); box-shadow: 0 40px 100px rgba(0, 0, 0, .6); }
 .sheet h3 { margin-bottom: 22px; font-size: 34px; font-weight: 700; letter-spacing: -.5px; }
 .m-item { border-radius: 18px; transition: background 120ms, color 120ms; }
-.m-item.focused { background: var(--mint); color: var(--night); }
+.m-item.focused { background: var(--focus); color: var(--on-focus); }
 .m-row { display: flex; align-items: center; height: 72px; margin-top: 10px; padding: 0 24px; font-size: 26px; font-weight: 500; }
 .m-row svg { width: 28px; height: 28px; margin-right: 16px; }
 .m-text { margin: 4px 0 18px; font-size: 24px; line-height: 1.45; color: var(--muted); }
@@ -303,14 +322,14 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
 .dots i { width: 24px; height: 24px; margin: 0 12px; border-radius: 50%; border: 3px solid var(--mint); }
 .dots i.on { background: var(--mint); }
 .pad { display: grid; grid-template-columns: repeat(3, 120px); grid-gap: 16px; justify-content: center; }
-.key { display: flex; align-items: center; justify-content: center; height: 88px; font-size: 36px; font-weight: 600; background: var(--deep-2); }
+.key { display: flex; align-items: center; justify-content: center; height: 88px; font-size: 36px; font-weight: 600; background: var(--deep-3); }
 .sheet.news { width: 1120px; }
 .m-scroll { max-height: 640px; overflow-y: auto; }
 .m-scroll::-webkit-scrollbar { display: none; }
 .m-news { padding: 18px 24px; margin-top: 8px; }
 .m-news b { display: block; font-size: 26px; font-weight: 600; line-height: 1.3; }
 .m-news span { display: block; margin-top: 4px; font-size: 19px; color: var(--muted); }
-.m-news.focused span { color: rgba(15, 35, 38, .7); }
+.m-news.focused span { color: rgba(11, 17, 18, .7); }
 .qr-sheet { text-align: center; }
 .qr.big { width: 360px; height: 360px; margin: 0 auto 22px; border-radius: 18px; overflow: hidden; }
 
@@ -339,7 +358,7 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
 .am-mark { position: absolute; right: 96px; top: 80px; height: 64px; opacity: .85; }
 
 /* Arranging apps: the tile being moved lifts */
-.tile.moving { transform: scale(1.12) translateY(-10px); z-index: 4; box-shadow: 0 0 0 5px var(--teal), 0 26px 50px rgba(0, 0, 0, .55); }
+.tile.moving { transform: scale(1.12) translateY(-10px); z-index: 4; box-shadow: 0 0 0 5px var(--mint), 0 26px 50px rgba(0, 0, 0, .6); }
 .tile.moving::after { opacity: 0; }
 body.arranging #appsRow .tile:not(.moving) { opacity: .75; }
 body.arranging #appsRow .tile.focused { opacity: 1; }

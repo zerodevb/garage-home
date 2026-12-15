@@ -94,7 +94,7 @@
   // Artwork for apps whose installed icon is missing or a placeholder.
   // {icon} is replaced with the app's installed icon (an <img> without one is left out).
   var ART = [
-    [/garageplay|garageiptv|garage player/i, 'linear-gradient(135deg, #1d4a4d, #0f2326)', '<div class="art-gp"><svg viewBox="150 110 270 330"><path d="M176 148 Q176 128 194 138 L322 214 Q340 225 322 236 L194 312 Q176 322 176 302 Z" fill="#9fe6dc"/><path d="M352 150 a110 110 0 0 1 0 150" fill="none" stroke="#9fe6dc" stroke-width="20" stroke-linecap="round" opacity=".85"/><path d="M392 116 a160 160 0 0 1 0 218" fill="none" stroke="#9fe6dc" stroke-width="20" stroke-linecap="round" opacity=".5"/><rect x="166" y="364" width="180" height="62" rx="16" fill="#9fe6dc"/><text x="256" y="408" text-anchor="middle" font-weight="800" font-size="40" letter-spacing="7" fill="#0f2326">IPTV</text></svg><span><b>garage</b>player</span></div>'],
+    [/garageplay|garageiptv|garage player/i, 'linear-gradient(135deg, #1d4a4d, #0b1112)', '<div class="art-gp"><svg viewBox="150 110 270 330"><path d="M176 148 Q176 128 194 138 L322 214 Q340 225 322 236 L194 312 Q176 322 176 302 Z" fill="#9fe6dc"/><path d="M352 150 a110 110 0 0 1 0 150" fill="none" stroke="#9fe6dc" stroke-width="20" stroke-linecap="round" opacity=".85"/><path d="M392 116 a160 160 0 0 1 0 218" fill="none" stroke="#9fe6dc" stroke-width="20" stroke-linecap="round" opacity=".5"/><rect x="166" y="364" width="180" height="62" rx="16" fill="#9fe6dc"/><text x="256" y="408" text-anchor="middle" font-weight="800" font-size="40" letter-spacing="7" fill="#0f2326">IPTV</text></svg><span><b>garage</b>player</span></div>'],
     [/smarters/i, 'linear-gradient(135deg, #1d2b64, #5b2a86)', '<img class="art-wide" src="{icon}" alt="">'],
     [/digitalb/i, '#e60004', '<div class="art-logo"><img src="{icon}" alt=""><span>DigitAlb</span></div>'],
     [/spotify/i, '#121212', '<div class="art-logo"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#1ed760"/><path d="M6.2 9.2c3.9-1.2 8.3-.8 11.6 1.1M6.8 12.5c3.2-.9 6.7-.6 9.5 1M7.4 15.6c2.6-.7 5.2-.4 7.4.8" fill="none" stroke="#121212" stroke-width="1.7" stroke-linecap="round"/></svg><span>Spotify</span></div>'],
@@ -187,14 +187,21 @@
   }
   function pressKey(key) { return vetro('/control', {key: key}); }
 
-  // With our certificate Vetro's service does not start at boot. If it is down, start it:
-  // directly if the TV allows it, otherwise by opening Vetro's app, which starts it and closes again.
+  // Vetro starts at boot by itself, often a little after Garage Home. Only if it stays silent for 90 s in a row is it
+  // started from here: directly if the TV allows it, otherwise by opening Vetro's app hidden, which starts it and
+  // brings Garage Home back.
+  var vetroSilentSince = 0, vetroCheckTimer = null;
   function ensureVetro() {
     if (!hasTizen) return;
-    var last = store('gh.vetroKick') || 0;
-    if (Date.now() - last < 2 * 60000) return;
-    fetch(VETRO + '/status').catch(function () {
-      store('gh.vetroKick', Date.now());
+    clearTimeout(vetroCheckTimer);
+    fetch(VETRO + '/status').then(function () { vetroSilentSince = 0; }, function () {
+      var now = Date.now();
+      if (!vetroSilentSince) vetroSilentSince = now;
+      if (now - vetroSilentSince < 90000) { vetroCheckTimer = setTimeout(ensureVetro, 10000); return; }
+      vetroSilentSince = 0;
+      var last = store('gh.vetroKick') || 0;
+      if (now - last < 2 * 60000) return;
+      store('gh.vetroKick', now);
       var viaApp = function () {
         var ctrl = new tizen.ApplicationControl('http://tizen.org/appcontrol/operation/default', null, null, null,
           [new tizen.ApplicationControlData('action', ['start-service'])]);
@@ -262,7 +269,7 @@
     el.dataset.name = cleanName(app.name);
     if (app.icon && !app.svg) {
       var brand = brandOf(app);
-      el.style.background = 'linear-gradient(150deg, rgba(' + brand[1] + ', .28), var(--deep) 80%)';
+      el.style.background = 'linear-gradient(150deg, rgba(' + brand[1] + ', .30), var(--deep) 80%)';
     }
     var art = !app.svg && artOf(app);
     if (art) {
@@ -495,7 +502,7 @@
       var r = el.getBoundingClientRect(), base = $('homeScroll').getBoundingClientRect();
       label.textContent = el.dataset.name;
       label.style.left = (r.left - base.left) + 'px';
-      label.style.top = (r.bottom - base.top + 14) + 'px';
+      label.style.top = (r.bottom - base.top + 10) + 'px';
       label.classList.add('show');
     }, 240);
   }

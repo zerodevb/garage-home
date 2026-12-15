@@ -19,23 +19,22 @@
 Garage Home is an open-source **Samsung TV launcher** that replaces the Samsung Smart Hub bar with a full-screen **custom home screen** for Tizen TVs, driven entirely with the remote. It opens when the TV turns on and when you press **Home**, shows your apps in the order you choose, and puts the things you actually use one press away. It is built on top of [Vetro](https://github.com/andrearicci93/vetro), which provides the root service that makes Home-button handling, quick controls and the task manager possible.
 
 <p align="center">
-  <img src="docs/images/garage-home-1.2.jpg" alt="Garage Home: clock, weather, featured app and your apps row" width="1000">
+  <img src="docs/images/garage-home-1.3.jpg" alt="Garage Home: clock, weather, featured app and your apps row" width="1000">
   <br><em>Garage Home (desktop preview).</em>
 </p>
 <p align="center">
-  <img src="docs/images/garage-home-screens-1.2.jpg" alt="Garage Home screens: Today row, TV shortcuts and quick controls, all apps with branded buttons" width="1000">
+  <img src="docs/images/garage-home-screens-1.3.jpg" alt="Garage Home screens: an app in focus, TV shortcuts and quick controls, all apps with branded buttons" width="1000">
 </p>
 
 ## What's new
 
-**Garage Home 1.2.0 · Garage Player 1.1.0**
+**Garage Home 1.3.0**
 
-- **No Samsung bar behind Garage Home.** After the Home key, Samsung's own Home is closed (a trick borrowed from Vetro's launcher), and *Autorun Smart Hub* is switched off once so Samsung's Home doesn't open at power-on. A **Samsung Home** tile opens it on purpose.
+- **Material 3 look with more contrast:** a deeper background, clearer surfaces, brighter text, and Google TV-style focus (a white ring or fill that lifts) that reads from the sofa.
+- **Glossy featured app:** a soft sheen and lit edge on the featured card, and a glass reflection on the app's poster.
+- **Built on Vetro 0.7.6 and its Custom launcher:** Vetro puts Garage Home on the Home key itself (no Samsung bar flashing first), closes Samsung's Home behind it and switches *Autorun Smart Hub* off. A **Samsung Home** tile still opens Samsung's bar on purpose.
+- **Power-on goes straight to Garage Home,** apps you open right after aren't pushed aside, and Vetro never shows its own screen at start-up.
 - **Branded buttons for about 40 popular TV apps**, with a matching colour and description when featured.
-- **New icons** for both apps, and a drawn Garage Player tile in Garage Home.
-- **Featured apps rotate again**, and the gearbox dot follows the gate like a real stick.
-- **Garage Player:** Play/Pause/Stop on the remote, a no-internet message that resumes, and `GARAGE_STANDALONE=1` for TVs without Vetro.
-- **Vetro 0.3.2:** the Garage branch now follows upstream Vetro, with Tizen 5.5 support and the remote-reconnect fix.
 
 ## Features
 
@@ -46,8 +45,8 @@ Garage Home is an open-source **Samsung TV launcher** that replaces the Samsung 
 - **Quick controls.** Mute, volume, brightness and a sleep timer — without opening Samsung's menus.
 - **Task manager.** See what is running and close background apps to free memory.
 - **Kids lock.** PIN-protect chosen apps.
-- **Home button and power-on.** The remote's Home key and TV power-on bring you back to Garage Home. Samsung's own Home bar is closed right after, so it doesn't linger behind, and *Autorun Smart Hub* is switched off once so it doesn't open at power-on (the old value is kept). A **Samsung Home** tile in the TV row still opens Samsung's bar when you want it.
-- **Pairing sign-in.** Vetro only obeys apps on the TV and devices you paired with a code shown on screen (also contributed to Vetro itself).
+- **Home button and power-on.** With Vetro's Custom launcher set to Garage Home, the Home key opens it, Samsung's Home is closed behind it, and the TV powers on, wakes and returns from apps to Garage Home.
+- **Pairing sign-in.** Vetro only obeys its own TV apps and devices you paired with a code shown on screen (a feature we contributed to Vetro).
 - **Light.** Around 80 MB of RAM fresh, written for the TV's Chromium 76 engine.
 
 ## Garage Player
@@ -69,9 +68,9 @@ Garage Home ships with **Garage Player**, an IPTV player for M3U and Xtream play
 
 - A Samsung Tizen TV with **Developer Mode** enabled and **Tizen Studio** (TV Extensions + Samsung Certificate Extension) on your computer.
 - A Samsung **certificate profile** for signing.
-- **Vetro with the Garage additions** for Home-button handling, quick controls, the task manager, the phone QR inbox and the playlist proxy. Use the preserved fork: [zerodevb/vetro](https://github.com/zerodevb/vetro) — branch `garage`, Vetro 0.3.2 plus the Garage additions; the original tested base is kept as tag `upstream-e8553f2`. Follow Vetro's own [installation guide](https://github.com/andrearicci93/vetro/blob/main/app/docs/INSTALLATION.md).
+- **Vetro with the Garage additions** (Vetro 0.7.6 plus Garage Home's power-on, wake and leave-app handling, TV-app access for quick controls and the task manager, the phone QR inbox and the playlist proxy): fork [zerodevb/vetro](https://github.com/zerodevb/vetro), branch `garage`. Follow Vetro's [installation guide](https://github.com/andrearicci93/vetro/blob/main/app/docs/INSTALLATION.md), then in Vetro's dashboard open **Launcher → Custom launcher**, pick **Garage Home** and turn it on.
 
-Without Vetro, Garage Home and Garage Player still run as normal apps; the root-powered features simply report that Vetro is unavailable. Vetro 0.3 also has its own Launcher tab; keep it off when you use Garage Home, since both take the Home key.
+Without Vetro, Garage Home and Garage Player still run as normal apps; the root-powered features simply report that Vetro is unavailable. Use Vetro's **Custom launcher** for Garage Home, not the Vetro launcher: only one can hold the Home key.
 
 ## Build and install
 
@@ -104,7 +103,6 @@ TV=192.168.1.50 node tools/vetro-key.mjs     # pair this computer for the tools 
 TV=192.168.1.50 node tools/garage-debloat.mjs              # show what would change
 TV=192.168.1.50 node tools/garage-debloat.mjs --apply      # apply (add --extras for more)
 TV=192.168.1.50 node tools/garage-debloat.mjs --restore debloat-restore-<date>.json
-TV=192.168.1.50 node tools/garage-debloat.mjs --restore-autorun     # Autorun Smart Hub back as before
 ```
 
 On the test TV, free RAM went from about 534 MB to about 690 MB. Results depend on your model and what was running.

@@ -6,7 +6,6 @@
 //   node tools/garage-debloat.mjs --extras        dry run including the optional extras
 //   node tools/garage-debloat.mjs --apply [--extras]   do it (saves a restore file first)
 //   node tools/garage-debloat.mjs --restore tools/debloat-restore-<time>.json   turn everything back on
-//   node tools/garage-debloat.mjs --restore-autorun   put Samsung's "Autorun Smart Hub" back as it was before Garage Home
 //
 // Only "disable" (pkgcmd -D, reversible with -A) and "stop" are used; nothing is uninstalled.
 // Never touched: components Vetro marks Keep or protected, your own apps, Vetro and Garage apps.
@@ -105,7 +104,12 @@ function plan(apps) {
 
 async function main() {
   if (RESTORE) return restore(RESTORE);
-  if (RESTORE_AUTORUN) { await exec(AUTORUN_RESTORE); console.log('Autorun Smart Hub is back to its value from before Garage Home.'); return; }
+  if (RESTORE_AUTORUN) {
+    // Vetro 0.7's Custom launcher owns Autorun Smart Hub now; this only undoes the older Garage branch's change, if any.
+    await exec(AUTORUN_RESTORE);
+    console.log('Done. On Vetro 0.7, turning the Custom launcher off in Vetro puts Autorun Smart Hub back.');
+    return;
+  }
   if (SWITCHES_ONLY) {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const file = path.join(path.dirname(new URL(import.meta.url).pathname), `debloat-restore-${stamp}.json`);

@@ -3,6 +3,7 @@
 # Needs: TV (ip:26101), CERT_DIR (author.p12 + distributor.p12), optional KEYCHAIN_SERVICE for the passwords.
 set -e
 ROOT="${0:A:h:h}"
+TV=${TV_SDB:-$TV}   # TV_SDB overrides, e.g. Vetro's Developer access (port 26201)
 : "${TV:?Set TV in garage.env, e.g. TV=192.168.1.50:26101}"
 : "${CERT_DIR:=$HOME/SamsungCertificate/garage}"
 : "${KEYCHAIN_SERVICE:=garage-signing}"

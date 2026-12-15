@@ -9,7 +9,7 @@ Guidance for Claude Code when helping someone install, configure or change **Gar
 - `tools/build-install.sh` — signs an app with the user's Samsung certificate, installs it over SDB and opens it. Called by `build-launcher.sh` / `build-player.sh`.
 - `tools/signing/` — Node signing dependencies (from Vetro).
 - `tools/garage-debloat.mjs` — turns off unused Samsung services through Vetro's API; dry run by default.
-- Root-powered features (Home button, power-on launch, quick controls, task manager, phone QR inbox, playlist proxy) come from **Vetro with the Garage additions**: `https://github.com/zerodevb/vetro`, branch `garage`, currently Vetro 0.3.2 plus the Garage additions (the original tested base is kept as tag `upstream-e8553f2`). Use that branch, not upstream `main`, unless the user asks to update.
+- Root-powered features (power-on and wake launch, return after apps, quick controls, task manager, phone QR inbox, playlist proxy) come from **Vetro with the Garage additions**: `https://github.com/zerodevb/vetro`, branch `garage` (Vetro 0.7.6 plus `app/service/garage-*.js`). The Home key itself comes from Vetro's **Custom launcher** set to Garage Home.
 
 ## Install walkthrough
 
@@ -20,7 +20,7 @@ Go one step at a time, and check each step before the next. Many steps happen on
 3. **Certificate.** In Tizen Studio Certificate Manager, create a **Samsung** certificate profile (TV, signed in with a Samsung account; add the TV's DUID if asked). Note the folder holding `author.p12` and `distributor.p12`, usually `~/SamsungCertificate/<profile>`.
 4. **Configure.** `cp garage.env.example garage.env`, then set `TV=<tv-ip>:26101` and `CERT_DIR`. Optionally set `GARAGE_PLACE` for weather. `garage.env` is git-ignored; never commit it.
 5. **Signing tools.** `(cd tools/signing && npm ci --ignore-scripts)`.
-6. **Vetro.** Clone `zerodevb/vetro`, check out `garage`, and follow its `app/docs/INSTALLATION.md`. Its root setup needs the TV's Host PC IP set to `127.0.0.1` afterwards; follow that guide exactly and let the user make each change on the TV.
+6. **Vetro.** Clone `zerodevb/vetro`, check out `garage`, and follow its `app/docs/INSTALLATION.md`. Its root setup needs the TV's Host PC IP set to `127.0.0.1` afterwards; follow that guide exactly and let the user make each change on the TV. Then turn on the Custom launcher with Garage Home: in the dashboard (Launcher → Custom launcher), or with a paired key: `POST /plugins/launcher/api/action` `{"action":"enableCustom","appId":"GarageHome.launcher"}`.
 7. **Install the apps.** `./build-launcher.sh` and `./build-player.sh`. The script prompts for the certificate passwords and offers to save them in the Keychain. Let the user type them in their own terminal; never ask for passwords in chat, put them in files or pass them on a command line.
 8. **Check.** Ask the user to press Home on the remote: Garage Home should open.
 9. **Pair this computer** for the tools: `TV=<tv-ip> node tools/vetro-key.mjs`. Garage Home pops up a 6-digit code; the user reads it to you, then run `node tools/vetro-key.mjs <code>`. Test with `curl -H "Authorization: Bearer $(cat tools/.vetro-key)" http://<tv-ip>:8099/status`.
@@ -28,8 +28,9 @@ Go one step at a time, and check each step before the next. Many steps happen on
 ## Connection rules (learned the hard way)
 
 - Installing needs the TV's **Host PC IP = this computer**. Vetro's root needs **Host PC IP = 127.0.0.1**. After installing, remind the user to switch it back to `127.0.0.1`, or Home button and quick controls stop working. Changing it sometimes only takes effect after a TV restart.
-- With the Garage branch, Vetro closes Samsung's Home (`com.samsung.tv.csfs`) after each Home press and switches *Autorun Smart Hub* off once (old value in `/home/owner/share/vetro/startup-backups/autorun.garage`; undo with `garage-debloat.mjs --restore-autorun` or in the TV's Settings). The **Samsung Home** tile in Garage Home's TV row opens Samsung's bar on purpose.
-- Vetro 0.3 has its own **Launcher** tab (a .NET dock that takes over the Home key). Leave it **off** when Garage Home is used: both would react to Home.
+- Vetro's Custom launcher closes Samsung's Home (`com.samsung.tv.csfs`) after each Home press and switches *Autorun Smart Hub* off; turning the Custom launcher off undoes both. The **Samsung Home** tile in Garage Home's TV row opens Samsung's bar on purpose.
+- Use the **Custom launcher**, never the Vetro launcher, with Garage Home: only one can hold the Home key.
+- **Installing without switching Host PC IP:** turn on Vetro's *Developer access* (Quick settings → Developer settings, or `POST /sdb-access {"enabled":true}` with a paired key) and install with `TV_SDB=<tv-ip>:26201 ./build-launcher.sh`. Anyone on the network can then use the TV's debug connection, so ask the user first and offer to turn it off afterwards. Reinstalling **Vetro itself** this way stops its own service (and with it this connection); leave a detached restart on the TV first (`setsid sh -c "sleep 25; app_launcher -s vetrotvapp.svc" &` through `/exec`).
 - The TV allows **one developer connection at a time**. `build-install.sh` disconnects when done; do not leave `sdb` connected.
 - **Never run `sdb kill-server`** while Tizen Studio is open; it comes back in a state that refuses to connect.
 - A short press of the remote's power button is Instant On (apps stay in memory). A real cold boot takes about 1.5–2 minutes before start-at-boot apps run; that is the TV, not a bug.
