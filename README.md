@@ -19,18 +19,18 @@
 Garage Home is an open-source **Samsung TV launcher** that replaces the Samsung Smart Hub bar with a full-screen **custom home screen** for Tizen TVs, driven entirely with the remote. It opens when the TV turns on and when you press **Home**, shows your apps in the order you choose, and puts the things you actually use one press away. It is built on top of [Vetro](https://github.com/andrearicci93/vetro), which provides the root service that makes Home-button handling, quick controls and the task manager possible.
 
 <p align="center">
-  <img src="docs/images/garage-home-1.3.1.jpg" alt="Garage Home: clock, weather, featured app and your apps row" width="1000">
+  <img src="docs/images/garage-home-1.3.2.jpg" alt="Garage Home: clock, weather, featured app and your apps row" width="1000">
   <br><em>Garage Home (desktop preview).</em>
 </p>
 <p align="center">
-  <img src="docs/images/garage-home-screens-1.3.1.jpg" alt="Garage Home screens: an app in focus, TV shortcuts and quick controls, all apps with branded buttons" width="1000">
+  <img src="docs/images/garage-home-screens-1.3.2.jpg" alt="Garage Home screens: an app in focus, TV shortcuts and quick controls, all apps with branded buttons" width="1000">
 </p>
 
 ## What's new
 
-**Garage Home 1.3.1**
+**Garage Home 1.3.2**
 
-- **Material 3 look with more contrast:** a deeper background, clearer surfaces, brighter text, and Google TV-style focus (a white ring or fill that lifts) that reads from the sofa.
+- **Material 3 look with more contrast:** a deeper background, clearer surfaces, white text and buttons, and Google TV-style focus (a white ring or fill that lifts) that reads from the sofa.
 - **Glossy featured app:** a soft sheen and lit edge on the featured card, a glass reflection on the app's poster, and a dark drop shadow that keeps the title crisp over the gloss.
 - **Built on Vetro 0.7.6 and its Custom launcher:** Vetro puts Garage Home on the Home key itself (no Samsung bar flashing first), closes Samsung's Home behind it and switches *Autorun Smart Hub* off. A **Samsung Home** tile still opens Samsung's bar on purpose.
 - **Power-on goes straight to Garage Home,** apps you open right after aren't pushed aside, and Vetro never shows its own screen at start-up.

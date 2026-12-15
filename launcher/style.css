@@ -7,8 +7,8 @@
   --deep-2: #222b2c;     /* surface container high */
   --deep-3: #2d3637;     /* surface container highest */
   --teal: #0e968a;       /* Garage teal, from the mascot */
-  --mint: #9fe6dc;       /* primary: accents, active state */
-  --tonal: rgba(159, 230, 220, .16);   /* secondary container: the active tab, quiet fills */
+  --mint: #f2f6f5;       /* primary: accents, active state (white, for contrast on the TV) */
+  --tonal: rgba(255, 255, 255, .14);   /* secondary container: the active tab, quiet fills */
   --chalk: #f2f6f5;      /* on surface */
   --muted: #b9c7c5;      /* on surface variant */
   --focus: #ffffff;      /* focus: white fill or ring, as on Google TV */
@@ -127,7 +127,7 @@ svg.ico { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: 
   border-radius: 31px; background: var(--mint); color: var(--on-focus); font-size: 26px; font-weight: 700;
   transition: background 120ms, transform 160ms var(--ease);
 }
-.hero-card.focused .hero-cta { background: var(--focus); transform: scale(1.05); }
+.hero-card.focused .hero-cta { background: var(--focus); transform: scale(1.05); box-shadow: 0 0 0 5px rgba(255, 255, 255, .28), 0 10px 26px rgba(0, 0, 0, .5); }
 .swap .hero-text { opacity: 0; }
 .swap .hero-poster { opacity: 0; }
 
