@@ -11,12 +11,30 @@ var GP = window.GP || {};
 
   function emit(name, arg) { if (listeners[name]) listeners[name](arg); }
 
+  // A stream that stays on "Loading" for half a minute is stuck: start it again (counts as a retry).
+  var stallTimer = null, STALL_MS = 30000;
+  function watchStall(on, ua) {
+    clearTimeout(stallTimer);
+    if (!on || !av) return;
+    var ch = current;
+    stallTimer = setTimeout(function () { if (current === ch && !paused) retry(ua); }, STALL_MS);
+  }
+
+  // In letterbox ("Fit") and auto-aspect modes, Tizen 6 adds the rectangle's offset twice, which pushes a small
+  // preview off the screen (sound, no picture). So the chosen picture mode is used only at full screen, where the
+  // offset is zero; the preview box is 16:9 and always fills its rectangle. The mode goes in before the rectangle.
+  function applyDisplay() {
+    if (!av || !rect) return;
+    var fullScreen = rect[0] === 0 && rect[1] === 0;
+    try { av.setDisplayMethod(fullScreen ? MODES[mode] : MODES.fill); } catch (e) {}
+    try { av.setDisplayRect(rect[0], rect[1], rect[2], rect[3]); } catch (e) {}
+  }
   function place(r) {
     rect = r;
     var el = document.getElementById('av');
     el.style.left = r[0] + 'px'; el.style.top = r[1] + 'px';
     el.style.width = r[2] + 'px'; el.style.height = r[3] + 'px';
-    if (av && current) { try { av.setDisplayRect(r[0], r[1], r[2], r[3]); } catch (e) {} }
+    if (current) applyDisplay();
   }
 
   // Samsung's screensaver must stay off while video plays, and come back when it stops.
@@ -42,6 +60,7 @@ var GP = window.GP || {};
 
   function stop() {
     clearTimeout(retryTimer);
+    clearTimeout(stallTimer);
     current = null;
     if (paused) { paused = false; emit('paused', false); }
     screenSaver(true);
@@ -62,21 +81,21 @@ var GP = window.GP || {};
     if (!ch) return;
     emit('buffering', true);
     if (!av) { setTimeout(function () { if (current === ch) emit('buffering', false); }, 400); return; }
+    watchStall(true, ua);   // also covers a stream that never finishes opening
     try {
       av.open(ch.url);
       if (ua) { try { av.setStreamingProperty('USER_AGENT', ua); } catch (e) {} }
       av.setListener({
-        onbufferingstart: function () { emit('buffering', true); },
-        onbufferingcomplete: function () { emit('buffering', false); },
+        onbufferingstart: function () { emit('buffering', true); watchStall(true, ua); },
+        onbufferingcomplete: function () { emit('buffering', false); watchStall(false); },
         onstreamcompleted: function () { retry(ua); },
         onerror: function () { retry(ua); },
         onsubtitlechange: function (duration, text) { emit('subtitle', text); }
       });
-      av.setDisplayRect(rect[0], rect[1], rect[2], rect[3]);
-      try { av.setDisplayMethod(MODES[mode]); } catch (e) {}
+      applyDisplay();
       av.prepareAsync(function () {
         if (current !== ch) return;
-        try { av.play(); retries = 0; paused = false; screenSaver(false); emit('playing', ch); } catch (e) { retry(ua); }
+        try { av.play(); retries = 0; paused = false; watchStall(false); screenSaver(false); emit('playing', ch); } catch (e) { retry(ua); }
       }, function () { retry(ua); });
     } catch (e) { retry(ua); }
   }
@@ -84,6 +103,7 @@ var GP = window.GP || {};
   // Live streams drop now and then: retry a few times with growing pauses, then report.
   function retry(ua) {
     var ch = current;
+    clearTimeout(stallTimer);
     if (!ch) return;
     try { av.stop(); av.close(); } catch (e) {}
     if (retries >= 3) { emit('failed', ch); emit('buffering', false); return; }
@@ -94,7 +114,7 @@ var GP = window.GP || {};
 
   function setMode(m) {
     mode = m;
-    if (av && current) { try { av.setDisplayMethod(MODES[m]); } catch (e) {} }
+    if (current) applyDisplay();
   }
 
   // Audio / subtitle tracks: [{type, index, label}]

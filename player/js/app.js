@@ -13,6 +13,15 @@
 
   var $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+  // Channels without a logo (or with a broken one) show their initials instead of an empty box.
+  function initials(name) {
+    var w = String(name || '').replace(/[^\w\s\u00C0-\uFFFF]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    return ((w[0] || '').charAt(0) + (w.length > 1 ? w[1].charAt(0) : (w[0] || '').charAt(1))).toUpperCase();
+  }
+  function logoHtml(c) {
+    var ini = esc(initials(c.name));
+    return c.logo ? '<img src="' + esc(c.logo) + '" alt="' + ini + '" onerror="this.parentNode.textContent=this.alt">' : ini;
+  }
   function hhmm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function settings() { return D.get('settings', {preview: true, hideWeb: true, mode: 'fit'}); }
   function saveSettings(s) { D.set('settings', s); }
@@ -22,6 +31,7 @@
   var folders = [], folderIndex = 0, channels = [], chIndex = 0, focusArea = 'folders', query = '';
   var watching = false, previewTimer = null, loading = true;
   var unlocked = {};   // folder keys opened with the PIN until Garage Player is left
+  var staleChecked = false;
 
   /* ---------- loading ---------- */
   function load(refresh) {
@@ -39,6 +49,11 @@
       status(res.playlist ? res.playlist.name + ' · ' + res.channels.length + ' channels' : '');
       if (!res.playlist) { openSettings(); return; }
       loadGuide(false);
+      // A channel list older than a day is downloaded again quietly, ready for the next start.
+      if (res.cached && !staleChecked && Date.now() - (res.at || 0) > 24 * 3600000) {
+        staleChecked = true;
+        setTimeout(function () { D.loadChannels(true).catch(function () {}); }, 20000);
+      }
     }).catch(function (e) {
       loading = false;
       status('');
@@ -105,7 +120,15 @@
     else if (f.group !== undefined) list = info.channels.filter(function (c) { return c.group === f.group; });
     else list = [];
     var mixed = f.group === undefined;   // search, favorites, recent, all, own folders
-    return list.filter(function (c) { return c && visibleChannel(c) && !(mixed && channelLocked(c)); });
+    // One snapshot per call instead of a lookup per channel: this runs over the whole playlist.
+    var hideWeb = settings().hideWeb, hidden = {}, lockedGroup = {};
+    L.hiddenChannels().forEach(function (id) { hidden[id] = true; });
+    return list.filter(function (c) {
+      if (!c || (hideWeb && c.web) || hidden[c.id]) return false;
+      if (!mixed) return true;
+      if (lockedGroup[c.group] === undefined) lockedGroup[c.group] = channelLocked(c);
+      return !lockedGroup[c.group];
+    });
   }
 
   var ICONS = {
@@ -188,7 +211,7 @@
       var pct = now ? Math.round(100 * (Date.now() - now[0]) / (now[1] - now[0])) : 0;
       html += '<div class="row' + (i === chIndex ? ' selected' : '') + (i === chIndex && focusArea === 'list' && !watching ? ' focused' : '') + '">' +
         '<span class="num">' + c.num + '</span>' +
-        '<span class="logo">' + (c.logo ? '<img src="' + esc(c.logo) + '" alt="" onerror="this.remove()">' : '') + '</span>' +
+        '<span class="logo">' + logoHtml(c) + '</span>' +
         '<span class="main"><b>' + esc(c.name) + (L.isFavorite(c.id) ? ' <i class="fav">★</i>' : '') + '</b>' +
         (now ? '<em>' + esc(now[2]) + '</em><span class="bar"><i style="width:' + pct + '%"></i></span>' : '<em class="muted">' + esc(c.group) + '</em>') +
         '</span></div>';
@@ -201,7 +224,8 @@
     if (!c) { $('dName').textContent = ''; $('dGroup').textContent = ''; $('dNow').innerHTML = ''; $('dNext').innerHTML = ''; $('dDesc').textContent = ''; $('dLogo').style.visibility = 'hidden'; return; }
     var nn = D.nowNext(epg, c);
     $('dLogo').src = c.logo || '';
-    $('dLogo').style.visibility = c.logo ? 'visible' : 'hidden';
+    $('dLogo').style.visibility = 'visible';
+    $('dLogo').style.display = c.logo ? '' : 'none';
     $('dName').textContent = c.num + '  ' + c.name;
     $('dGroup').textContent = c.group + (c.web ? ' · web link, may not play' : '');
     $('dNow').innerHTML = nn[0] ? '<span>' + hhmm(nn[0][0]) + '–' + hhmm(nn[0][1]) + '</span><b>' + esc(nn[0][2]) + '</b>' : '<span>Now</span><b class="muted">No programme information</b>';
@@ -242,7 +266,8 @@
     if (!c) return;
     var nn = D.nowNext(epg, c), now = nn[0];
     $('iLogo').src = c.logo || '';
-    $('iLogo').style.visibility = c.logo ? 'visible' : 'hidden';
+    $('iLogo').style.display = c.logo ? '' : 'none';
+    $('iBar').parentNode.style.visibility = now ? 'visible' : 'hidden';
     $('iNum').textContent = c.num;
     $('iName').textContent = c.name;
     $('iNow').textContent = now ? now[2] : c.group;
@@ -450,7 +475,10 @@
         : {label: 'Pause', sub: 'Or press Pause on the remote', action: function () { closeSheet(); P.pause(); }},
       {label: 'Stop', sub: 'Back to the channel list', action: function () { closeSheet(); leaveWatch(); }},
       {label: 'Programme guide', sub: now ? 'Now: ' + now[2] : 'No programme information', action: function () { channelGuide(c); }},
-      {label: fav ? 'Remove from favorites' : 'Add to favorites', action: function () { L.setFavorite(c.id, !fav); closeSheet(); toast(fav ? 'Removed from favorites' : 'Added to favorites'); }},
+      {label: fav ? 'Remove from favorites' : 'Add to favorites', action: function () {
+        L.setFavorite(c.id, !fav); closeSheet(); toast(fav ? 'Removed from favorites' : 'Added to favorites');
+        if (folders[folderIndex] && folders[folderIndex].key === 'fav') refreshCurrent();
+      }},
       {label: 'Picture', sub: {fit: 'Fit', fill: 'Fill screen', zoom: 'Original'}[mode], action: function () {
         var next = {fit: 'fill', fill: 'zoom', zoom: 'fit'}[mode], s = settings(); s.mode = next; saveSettings(s); P.setMode(next); closeSheet(); watchMenu();
       }}
@@ -481,12 +509,6 @@
 
   /* ---------- channel list overlay (OK while watching) ---------- */
   var zap = null, zapTimer = null;   // {fi: folder index, list, idx}
-  function zapFolders() {
-    return folders.map(function (f, i) { return i; }).filter(function (i) {
-      var f = folders[i];
-      return f.key !== 'settings' && !folderLocked(f) && channelsFor(f).length;
-    });
-  }
   function openZap() {
     var cur = P.current(), fi = folderIndex;
     if (!channelsFor(folders[fi]).length || folderLocked(folders[fi])) fi = folders.map(function (f) { return f.key; }).indexOf('all');
@@ -508,7 +530,7 @@
     for (var i = start; i < Math.min(list.length, start + rows); i++) {
       var c = list[i], now = D.nowNext(epg, c)[0];
       html += '<div class="zrow' + (i === zap.idx ? ' focused' : '') + (c === cur ? ' playing' : '') + '">' +
-        '<span class="num">' + c.num + '</span><span class="logo">' + (c.logo ? '<img src="' + esc(c.logo) + '" alt="" onerror="this.remove()">' : '') + '</span>' +
+        '<span class="num">' + c.num + '</span><span class="logo">' + logoHtml(c) + '</span>' +
         '<span class="main"><b>' + esc(c.name) + '</b><em>' + esc(now ? now[2] : c.group) + '</em></span></div>';
     }
     $('zap').innerHTML = '<div class="zhead"><span>◀</span><b>' + esc(f.name) + '</b><span>▶</span></div><div class="zlist">' + html + '</div>' +
@@ -519,10 +541,18 @@
     if (code === 38) zap.idx = Math.max(0, zap.idx - 1);
     else if (code === 40) zap.idx = Math.min(zap.list.length - 1, zap.idx + 1);
     else if (code === 37 || code === 39) {
-      var order = zapFolders(), at = order.indexOf(zap.fi);
-      if (!order.length) return;
-      zap.fi = order[((at < 0 ? 0 : at) + (code === 39 ? 1 : -1) + order.length) % order.length];
-      zap.list = channelsFor(folders[zap.fi]);
+      // Step to the next folder that has channels to show, looking only as far as needed.
+      var step = code === 39 ? 1 : -1, n = folders.length, fi = zap.fi, found = null;
+      for (var k = 0; k < n && !found; k++) {
+        fi = (fi + step + n) % n;
+        var cand = folders[fi];
+        if (cand.key === 'settings' || folderLocked(cand)) continue;
+        var candList = channelsFor(cand);
+        if (candList.length) found = candList;
+      }
+      if (!found) return;
+      zap.fi = fi;
+      zap.list = found;
       zap.idx = Math.max(0, zap.list.indexOf(P.current()));
     } else if (isBack(code)) return closeZap();
     else return;
@@ -664,7 +694,7 @@
     var qr = qrcode(0, 'M'); qr.addData(text); qr.make();
     var n = qr.getModuleCount(), d = '';
     for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
-    return '<svg viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + d + '" fill="#0f2326"/></svg>';
+    return '<svg viewBox="-2 -2 ' + (n + 4) + ' ' + (n + 4) + '" shape-rendering="crispEdges"><rect x="-2" y="-2" width="' + (n + 4) + '" height="' + (n + 4) + '" fill="#fff"/><path d="' + d + '" fill="#0b1112"/></svg>';
   }
   function tvIp(cb) {
     if (!hasTizen || !tizen.systeminfo) return cb(TV_LAN_IP);
@@ -773,7 +803,7 @@
       return;
     }
     if (focusArea === 'folders') {
-      if (dx) dy = dx * FOLDER_PAGE;   // ◀ ▶ jump a page of folders; OK opens the list
+      if (dx > 0) { enterList(); return; }   // ▶ (like OK) goes into the channel list; holding ◀ ▶ jumps a page
       if (dy) {
         if (dy === -1 && folderIndex === 0) { focusArea = 'search'; paintAll(); return; }
         folderIndex = Math.max(0, Math.min(folders.length - 1, folderIndex + dy));
@@ -791,6 +821,16 @@
         renderList(); renderDetail(); schedulePreview();
       }
     }
+  }
+  function enterList() {
+    if (channels.length) { focusArea = 'list'; paintAll(); schedulePreview(); }
+  }
+  // Long playlists have hundreds of folders: holding ◀ or ▶ on the folder list jumps a page at a time.
+  function folderPage(dir) {
+    folderIndex = Math.max(0, Math.min(folders.length - 1, folderIndex + dir * FOLDER_PAGE));
+    chIndex = 0;
+    paintFolderFocus();
+    showFolder();
   }
   function ok() {
     if (focusArea === 'search') { input.focus(); return; }
@@ -828,7 +868,7 @@
     if (focusArea === 'list') { focusArea = 'folders'; paintAll(); return; }
     openSheet('Close Garage Player?', [
       {label: 'Close', action: function () { P.stop(); if (hasTizen) tizen.application.getCurrentApplication().exit(); }},
-      {label: 'Keep watching', action: function () { closeSheet(); }}
+      {label: 'Stay', action: function () { closeSheet(); }}
     ]);
   }
 
@@ -874,6 +914,7 @@
   } catch (e) {}
 
   var okDown = 0, okLong = false, okTimer = null, lastKey = 0;
+  var sideDown = 0, sideCode = 0, sideJumped = false, lastJump = 0;
   document.addEventListener('keydown', function (e) {
     var code = e.keyCode, now = Date.now();
     // While typing, the TV keyboard owns the keys; Done/Cancel/Enter end typing.
@@ -911,6 +952,13 @@
       } else if (okDown && !okLong && now - okDown > 550) { okLong = true; clearTimeout(okTimer); holdOk(); }
       return;
     }
+    // ◀ ▶ on the folder list: a short press acts when the key is released, holding it jumps pages.
+    if (focusArea === 'folders' && (code === 37 || code === 39)) {
+      e.preventDefault();
+      if (!e.repeat) { sideDown = now; sideCode = code; sideJumped = false; }
+      else if (sideDown && sideCode === code && now - sideDown > 450 && now - lastJump > 280) { sideJumped = true; lastJump = now; folderPage(code === 39 ? 1 : -1); }
+      return;
+    }
     if (e.repeat && now - lastKey < 90) { e.preventDefault(); return; }
     lastKey = now;
     if (code === 37) move(-1, 0);
@@ -923,6 +971,14 @@
     e.preventDefault();
   });
   document.addEventListener('keyup', function (e) {
+    if (sideDown && e.keyCode === sideCode) {
+      var held = Date.now() - sideDown, dir = sideCode === 39 ? 1 : -1;
+      sideDown = 0;
+      if (sheet || watching || focusArea !== 'folders') return;
+      // Remotes that don't repeat a held key: judge the hold by how long the key stayed down.
+      if (!sideJumped) { if (held >= 550) folderPage(dir); else move(dir, 0); }
+      return;
+    }
     if (e.keyCode !== 13 || !okDown) return;
     clearTimeout(okTimer);
     // Remotes that don't repeat a held key: judge the hold by how long OK stayed down.
@@ -932,6 +988,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { P.stop(); if (Object.keys(unlocked).length) { unlocked = {}; if (watching && P.current() && channelLocked(P.current())) leaveWatch(); refreshCurrent(); } }
     else if (watching && channels[chIndex]) { P.place([0, 0, 1920, 1080]); P.play(channels[chIndex], info.playlist && info.playlist.ua); }
+    else if (focusArea === 'list') schedulePreview();   // back in the app on the list: the preview starts again
   });
 
   /* ---------- misc ---------- */
@@ -955,6 +1012,8 @@
   tick();
   setInterval(tick, 15000);
   setInterval(function () { if (!watching) { renderList(); renderDetail(); } }, 60000);
+  // The app can stay open for days: look at the guide every hour (it downloads again once its 6-hour copy is old).
+  setInterval(function () { if (info.playlist && !document.hidden) loadGuide(false); }, 3600000);
   load(false).then(function () {
     var last = byId[D.get('lastChannel', null)];
     if (last && visibleChannel(last) && !channelLocked(last)) {

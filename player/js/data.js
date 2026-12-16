@@ -17,11 +17,19 @@ var GP = window.GP || {};
   var ADULT = /(^|[^a-z])(adult|adults|xxx|18\+|porn|erotic|for adults|\+18|sex)([^a-z]|$)/i;
 
   /* ---------- small key/value store ---------- */
+  // Values are kept in memory after the first read: the channel list asks for settings, hidden channels and locks
+  // once per channel, and parsing localStorage each time is slow on the TV with a big playlist.
+  var mem = {};
   function get(key, fallback) {
-    try { var v = JSON.parse(localStorage.getItem('gp.' + key)); return v === null || v === undefined ? fallback : v; }
-    catch (e) { return fallback; }
+    var v;
+    if (Object.prototype.hasOwnProperty.call(mem, key)) v = mem[key];
+    else {
+      try { v = JSON.parse(localStorage.getItem('gp.' + key)); } catch (e) { v = null; }
+      mem[key] = v;
+    }
+    return v === null || v === undefined ? fallback : v;
   }
-  function set(key, value) { try { localStorage.setItem('gp.' + key, JSON.stringify(value)); } catch (e) {} }
+  function set(key, value) { mem[key] = value; try { localStorage.setItem('gp.' + key, JSON.stringify(value)); } catch (e) {} }
 
   /* ---------- IndexedDB for big things (channel lists, EPG) ---------- */
   var dbp = null;
@@ -198,6 +206,7 @@ var GP = window.GP || {};
     checkPin: function (pin) { return get('pin', null) === hash('gp-pin:' + pin); },
     resetFolders: function () { set('groups', {}); set('hiddenCh', []); var f = get('folders', []); f.forEach(function (x) { x.locked = false; }); set('folders', f); },
     resetAll: function () {
+      mem = {};
       Object.keys(localStorage).filter(function (k) { return k.indexOf('gp.') === 0; }).forEach(function (k) { localStorage.removeItem(k); });
       try { indexedDB.deleteDatabase('garageplayer'); } catch (e) {}
     }

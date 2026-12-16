@@ -54,7 +54,7 @@ Garage Home is an open-source **Samsung TV launcher** that replaces the Samsung 
 Garage Home ships with **Garage Player**, an IPTV player for M3U and Xtream playlists. It is also available on its own: [**garage-player**](https://github.com/zerodevb/garage-player).
 
 <p align="center">
-  <img src="docs/images/garage-player.jpg" alt="Garage Player IPTV channel list and preview" width="1000">
+  <img src="docs/images/garage-player-1.2.jpg" alt="Garage Player IPTV channel list and preview" width="1000">
 </p>
 
 - M3U links and Xtream logins, folders, favourites and search
